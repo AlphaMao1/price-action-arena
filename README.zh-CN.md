@@ -22,7 +22,7 @@
 
 - **盘中绝对零剧透**：实战时完全隐藏真实标的、日期、形态标签与 AI 评分，主图仅保留前 60 根裸 K、可开关的 `20EMA`、成交量与玩家手动画线。即便单选某一特定图形专练，真实主升/延续正例与假突破/破位反例也严格按 **1:1 盲排混抽**，杜绝靠筛选猜结局。
 - **零泄漏因果 AI 对手**：双层 LightGBM 统计先验 + 有状态价格行为风控控制器严格使用 **`<= 2023-12-31`** 的历史日线（叠加 15 日隔离净化窗）训练，并在 **127 关严格 2024–2026 样本外真实行情（占比 61.1%）** 中验证。AI 与玩家遵守完全一致的 T+1 锁仓、涨跌停冻结、10% 离散调仓档位与交易手续费。
-- **客观自动复盘声明与源码边界**：赛后形态归类、参考线与逐日价格行为拆解均由离线确定性算法自动生成（已通过全量 9,306 条证据的符号一致性校验），并在首次复盘弹窗明确提示「不保证 100% 准确、仅供学习对照、不构成投资建议」。本仓库免费提供完整离线/在线可玩构建与实测方法论，Python 训练/扫描管线、原始行情 CSV 与未压缩前端源码暂留私有。
+- **客观自动复盘声明与部分开源边界**：赛后形态归类、参考线与逐日价格行为拆解均由离线确定性算法自动生成（已通过全量 9,306 条证据的符号一致性校验），并在首次复盘弹窗明确提示「不保证 100% 准确、仅供学习对照、不构成投资建议」。本仓库按 **[PolyForm Noncommercial 1.0.0](LICENSE)** 公开独立的裸 K Canvas 画线渲染引擎、数据结构契约与完整防泄漏审计方法论（详见 [`NOTICE.md`](NOTICE.md)），同时将原始行情库、选关扫描管线与 AI 训练权重保留私有。
 
 ---
 
@@ -63,6 +63,21 @@
 
 ---
 
+## 仓库结构与部分源码公开范围
+
+本仓库采用 **[PolyForm Noncommercial License 1.0.0](LICENSE)**（允许个人学习、研究与非商业使用，禁止任何商业化套壳与付费再分发，完整边界见 [`NOTICE.md`](NOTICE.md)）：
+
+| 路径 | 公开内容 |
+| :--- | :--- |
+| [`packages/pa-chart-canvas/`](./packages/pa-chart-canvas/) | 零依赖高分屏 HTML5 Canvas 裸 K 渲染器、`14px` 磁吸画线工具（水平关键位 / 防守止损线 / 趋势斜线）、ATR 自动画线批改函数、双净值曲线与五维能力雷达图，附带合成数据可运行示例 [`demo.html`](./packages/pa-chart-canvas/demo.html)。 |
+| [`docs/methodology.zh-CN.md`](./docs/methodology.zh-CN.md) | 完整因果时间隔离口径（`<= 2023-12-31` + 15 日净化窗）、10 项价格行为一致性自动审计明细（`3,733 -> 0` 矛盾清零）、A 股 `T+1` / 美股 `T+0` 撮合口径与基准对照协议。 |
+| [`schemas/level-contract.schema.json`](./schemas/level-contract.schema.json) | 零泄漏盲测关卡、安全入场偏移区间、复盘参考线几何与逐日证据卡片的正式 JSON Schema（`draft-2020-12`）。 |
+| `gh-pages` 与 [Releases](https://github.com/AlphaMao1/price-action-arena/releases/latest) | 编译后的中英双语在线试玩版（`alphamao1.github.io/price-action-arena`）与离线单文件 HTML 可玩包。 |
+
+*（保留私有：79 只标的 17.6 万根原始前复权 CSV、1:1 正反例自动扫描切关脚本、LightGBM 特征工程与训练管线、校准模型权重及有状态调仓求解器。）*
+
+---
+
 ## 对比与常见问题（FAQ）
 
 Price Action Arena 是一款纯浏览器离线可运行的双语 K 线价格行为实战模拟器，聚焦 Al Brooks 价格行为学、威科夫弹簧/派发结构与 10% 颗粒度仓位管理训练，覆盖真实 A 股与美股/ETF 日线波段。
@@ -77,7 +92,7 @@ Price Action Arena 是一款纯浏览器离线可运行的双语 K 线价格行�
 ### 常见问题
 
 - **需要联网、登录账号或填写 API Key 吗？** 完全不需要。无论是 GitHub Pages 在线版还是 Releases 离线单文件包，均 100% 在本地浏览器内运行，零外部网络请求、零隐私上报。
-- **为什么本仓库没有放全量源码？** 本仓库面向社区免费开放完整可玩版本、评测方法论与双语文档，供个人学习与盘感训练；底层 Python 特征工程、模型训练管线、原始行情数据及未压缩源码保留私有版权（详见 [`LICENSE`](LICENSE)）。
+- **为什么只公开部分代码？** 本仓库采用 **[PolyForm Noncommercial 1.0.0](LICENSE)** 部分源码公开策略：面向开发者公开独立可运行的裸 K 画线渲染引擎（[`packages/pa-chart-canvas/`](./packages/pa-chart-canvas/)）、数据结构契约（[`schemas/`](./schemas/)）、防泄漏审计方法论（[`docs/methodology.zh-CN.md`](./docs/methodology.zh-CN.md)）以及完整的在线/离线试玩包；底层的原始行情库、形态选关配方与 LightGBM 模型权重保持私有以防止商业套壳搬运（详见 [`NOTICE.md`](NOTICE.md)）。
 - **打到一半能随时切换英文/中文吗？** 可以。点击右上角 `EN / 中文` 按钮，当前对局主图、动作记录、4 帧复盘、6 大支柱学堂与 28 张 SVG 图解词条会毫秒级原地切换，不丢失本局进度。
 - **可以把单关战局导出让外部大模型（Claude / ChatGPT / Gemini / DeepSeek）帮我复盘吗？** 可以。赛后复盘页或「档案 → 错题本」内点 **问AI深拆**，即可一键复制包含真实标的、手动画线与 T0～T+14 人机仓位对照的结构化提示词。
 
@@ -85,4 +100,4 @@ Price Action Arena 是一款纯浏览器离线可运行的双语 K 线价格行�
 
 *本工具的全部历史行情模拟、自动形态标注与 AI 复盘解读均仅供价格行为学学习与盘感训练参考，不保证 100% 准确，不构成任何证券投资建议。*
 
-*归属 [AlphaMao1](https://github.com/AlphaMao1) · 作品集总索引见 [investment-ai-lab](https://github.com/AlphaMao1/investment-ai-lab/blob/main/README.zh-CN.md) · [许可协议](LICENSE)。*
+*归属 [AlphaMao1](https://github.com/AlphaMao1) · 作品集总索引见 [investment-ai-lab](https://github.com/AlphaMao1/investment-ai-lab/blob/main/README.zh-CN.md) · [PolyForm Noncommercial 1.0.0](LICENSE)。*

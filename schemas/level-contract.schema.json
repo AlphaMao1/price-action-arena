@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AlphaMao1/price-action-arena/schemas/level-contract.schema.json",
+  "title": "Price Action Arena — Zero-Leakage Level & Bar Audit Contract",
+  "description": "Formal schema describing a single blind-play candlestick level, its causal zero-lookahead entry shift window, market execution rules, post-match structural reference overlays, and deterministic bar-by-bar Price Action evidence cards. Published under PolyForm-Noncommercial-1.0.0.",
+  "type": "object",
+  "required": [
+    "id",
+    "market",
+    "split",
+    "motif",
+    "polarity",
+    "startPos",
+    "t0Index",
+    "playDays",
+    "safeShifts",
+    "bars",
+    "review"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^LV[0-9]{3}$",
+      "description": "Opaque level identifier (e.g. LV042). Never encodes ticker, date, or outcome."
+    },
+    "market": {
+      "type": "string",
+      "enum": ["cn_t1", "us_t0"],
+      "description": "Market execution rule set: cn_t1 (0%..100% long-only, T+1 buy lock, limit up/down, 8 bps) or us_t0 (-100%..+100% bidirectional, T+0 instant flips, 5 bps)."
+    },
+    "split": {
+      "type": "string",
+      "enum": ["train_le_2023", "oos_2024_2026"],
+      "description": "Temporal evaluation split. The causal AI model is strictly trained on <= 2023-12-31 with a 15-bar purge boundary."
+    },
+    "motif": {
+      "type": "string",
+      "enum": [
+        "range_vcp_breakout",
+        "ema20_h2_pullback",
+        "breakout_pullback_bp",
+        "wedge_spring_low",
+        "climax_top_flag",
+        "major_trend_reversal",
+        "bear_l2_short"
+      ],
+      "description": "Post-match structural family (hidden during live play; each family is paired 1:1 with continuation winners and twin failure traps)."
+    },
+    "polarity": {
+      "type": "string",
+      "enum": ["positive", "negative"],
+      "description": "Whether the primary textbook setup followed through (positive) or failed/reversed (negative). Strictly hidden during live play."
+    },
+    "startPos": {
+      "type": "number",
+      "minimum": -100,
+      "maximum": 100,
+      "multipleOf": 10,
+      "description": "Initial position percentage at T0 (e.g. 0% flat start or 70% legacy holding for climax-top vs tight-flag defense setups)."
+    },
+    "t0Index": {
+      "type": "integer",
+      "minimum": 55,
+      "maximum": 65,
+      "description": "Zero-based index in bars[] marking the decision start bar T0 (typically 59, exposing 60 prior naked bars)."
+    },
+    "playDays": {
+      "type": "integer",
+      "const": 15,
+      "description": "Number of sequential bar-by-bar decision steps (T0 through T+14)."
+    },
+    "safeShifts": {
+      "type": "array",
+      "items": {
+        "type": "integer",
+        "minimum": -2,
+        "maximum": 0
+      },
+      "minItems": 1,
+      "description": "Verified zero-lookahead entry shift offsets. Invariant: shifted T0 must strictly precede the primary pivot/breakout confirmation bar."
+    },
+    "bars": {
+      "type": "array",
+      "minItems": 75,
+      "description": "Linearly scaled OHLCV array during blind play (unscaled back to real prices only in post-match review).",
+      "items": {
+        "type": "object",
+        "required": ["o", "h", "l", "c", "v", "ema"],
+        "properties": {
+          "o": { "type": "number" },
+          "h": { "type": "number" },
+          "l": { "type": "number" },
+          "c": { "type": "number" },
+          "v": { "type": "number", "minimum": 0 },
+          "ema": { "type": "number", "description": "20-period exponential moving average computed causally." },
+          "limitUp": { "type": "boolean", "description": "CN A-share daily limit-up lock flag (blocks new buys)." },
+          "limitDown": { "type": "boolean", "description": "CN A-share daily limit-down lock flag (blocks sells)." }
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "required": ["revealMeta", "pivotDay", "stopPrice", "atr0", "overlayLines", "barEvidence"],
+      "properties": {
+        "revealMeta": {
+          "type": "object",
+          "required": ["symbol", "name", "sector", "startDate", "endDate"],
+          "properties": {
+            "symbol": { "type": "string" },
+            "name": { "type": "string" },
+            "sector": { "type": "string" },
+            "startDate": { "type": "string", "format": "date" },
+            "endDate": { "type": "string", "format": "date" }
+          }
+        },
+        "pivotDay": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 14,
+          "description": "Key structural inflection bar index relative to T0."
+        },
+        "stopPrice": {
+          "type": "number",
+          "description": "Objective structural invalidation / defense stop price used to grade player-drawn stop lines in ATR units."
+        },
+        "atr0": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "14-period Average True Range at T0 used for normalized drawing-error grading."
+        },
+        "overlayLines": {
+          "type": "array",
+          "description": "Structural reference lines revealed progressively in Review Frame 1 and Frame 2.",
+          "items": {
+            "type": "object",
+            "required": ["step", "label", "color", "style", "points"],
+            "properties": {
+              "step": { "type": "integer", "enum": [1, 2] },
+              "label": { "type": "string" },
+              "color": { "type": "string" },
+              "style": { "type": "string", "enum": ["solid", "dashed"] },
+              "points": {
+                "type": "array",
+                "minItems": 2,
+                "items": {
+                  "type": "object",
+                  "required": ["barIndex", "price"],
+                  "properties": {
+                    "barIndex": { "type": "integer", "minimum": 0 },
+                    "price": { "type": "number" }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "barEvidence": {
+          "type": "array",
+          "minItems": 15,
+          "maxItems": 15,
+          "description": "Bar-by-bar Price Action evidence cards for T0..T+14. Audited for 100% sign-to-text consistency.",
+          "items": {
+            "type": "object",
+            "required": ["day", "topDrivers"],
+            "properties": {
+              "day": { "type": "integer", "minimum": 0, "maximum": 14 },
+              "topDrivers": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 3,
+                "items": {
+                  "type": "object",
+                  "required": ["polarity", "label", "detail"],
+                  "properties": {
+                    "polarity": { "type": "string", "enum": ["bull", "bear", "neutral"] },
+                    "label": { "type": "string" },
+                    "detail": { "type": "string" }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

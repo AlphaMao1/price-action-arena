@@ -22,7 +22,7 @@ Most candlestick practice apps either show static hindsight charts or pit trader
 
 - **Zero-Spoiler Blind Execution**: During live play, security names, calendar dates, pattern labels, and AI conviction scores stay completely hidden—only the prior 60 pure bars, toggleable `20EMA`, volume, and your own live magnetic drawings appear. Every setup category mixes real continuation winners and twin failure traps **1:1** so you cannot guess the outcome from the drill filter.
 - **Zero-Leakage Causal AI Boundary**: The dual-stage LightGBM + stateful Price Action risk controller is trained strictly on historical daily bars **`<= 2023-12-31`** (with a 15-bar purge boundary) and verified out-of-sample on **127 strictly 2024–2026 levels (61.1% of the deck)**. The AI follows the exact same T+1 locks, limit-up/down freezes, 10% discrete sizing grid, and transaction costs as the human player.
-- **Honest Auto-Review & Source Boundary**: Post-match motif labels, reference lines, and bar-by-bar evidence cards are generated offline by deterministic rules and audited for 100% sign-to-text consistency—with a clear first-review notice reminding players that automated reviews are an analytical mirror rather than investment advice. Compiled playable builds are distributed free for personal educational use via GitHub Pages and Releases; training pipelines, raw OHLCV datasets, and unminified source remain private.
+- **Honest Auto-Review & Source-Available Boundary**: Post-match motif labels, reference lines, and bar-by-bar evidence cards are generated offline by deterministic rules and audited for 100% sign-to-text consistency—with a clear first-review notice reminding players that automated reviews are an analytical mirror rather than investment advice. This repository openly publishes the standalone Canvas chart/drawing renderer, JSON data contract, and full anti-leakage audit methodology under **[PolyForm Noncommercial 1.0.0](LICENSE)** while keeping raw OHLCV datasets, level-curation pipelines, and trained AI model weights private (see [`NOTICE.md`](NOTICE.md)).
 
 ---
 
@@ -63,6 +63,21 @@ Evaluated directly on the exact client-side JavaScript engine across all **208 s
 
 ---
 
+## Repository Map & Partial Source-Available Scope
+
+Licensed under **[PolyForm Noncommercial License 1.0.0](LICENSE)** (free for personal learning, study, and non-commercial research; commercial use or paid repackaging prohibited — see [`NOTICE.md`](NOTICE.md)):
+
+| Path | What's Inside |
+| :--- | :--- |
+| [`packages/pa-chart-canvas/`](./packages/pa-chart-canvas/) | Standalone zero-dependency High-DPI HTML5 Canvas candlestick renderer, `14px` magnetic OHLC drawing tool (`hline` / `stop` / `trend`), ATR drawing grader, equity duel curve, 5-axis skill radar SVG, and synthetic-data [`demo.html`](./packages/pa-chart-canvas/demo.html). |
+| [`docs/methodology.md`](./docs/methodology.md) | Full causal temporal purge specification (`<= 2023-12-31` + 15-bar purge), 10-rule Price Action consistency audit breakdown (`3,733 -> 0` contradictions fixed), CN `T+1` vs US/ETF `T+0` execution formulas, and benchmark protocol. |
+| [`schemas/level-contract.schema.json`](./schemas/level-contract.schema.json) | Formal JSON Schema (`draft-2020-12`) for zero-leakage blind-play OHLCV windows, safe entry-shift boundaries, overlay geometry, and bar-by-bar PA evidence cards. |
+| `gh-pages` & [Releases](https://github.com/AlphaMao1/price-action-arena/releases/latest) | Compiled bilingual web app (`alphamao1.github.io/price-action-arena`) and self-contained offline single-file HTML package. |
+
+*(Kept private: raw 79-symbol OHLCV CSVs, 1:1 twin-trap level scanner, LightGBM feature/training pipeline, calibrated weights, and stateful sizing solver.)*
+
+---
+
 ## Comparison & FAQ
 
 Price Action Arena is an offline-capable, zero-leakage candlestick training simulator focused on Al Brooks Price Action, Wyckoff Spring/Distribution structure, and dynamic 10%-step position sizing across real Chinese A-share and US equity/ETF daily bars.
@@ -77,7 +92,7 @@ Price Action Arena is an offline-capable, zero-leakage candlestick training simu
 ### FAQ
 
 - **Does it require an API key, login, or internet connection?** No. Both the GitHub Pages app and the single-file offline Release run 100% locally inside your browser with zero external requests and zero telemetry.
-- **Why is the training source code not open-sourced in this repository?** This repository publishes the verified playable builds, methodology, benchmarks, and bilingual documentation for free personal learning while keeping the Python feature/training pipeline, raw datasets, and unminified frontend source proprietary (see [`LICENSE`](LICENSE)).
+- **Why is only part of the source code published here?** This repository follows a source-available model under **[PolyForm Noncommercial 1.0.0](LICENSE)**: the standalone Canvas candlestick & magnetic drawing engine ([`packages/pa-chart-canvas/`](./packages/pa-chart-canvas/)), level schema ([`schemas/`](./schemas/)), causal audit methodology ([`docs/methodology.md`](./docs/methodology.md)), and compiled web/offline playable builds are published for free non-commercial learning, while raw historical datasets, level-curation recipes, and LightGBM training weights stay private (see [`NOTICE.md`](NOTICE.md)).
 - **Can I switch between English and Chinese mid-game?** Yes. Click `EN / 中文` in the top-right bar at any time—the active chart, live AI duel tape, 4-frame coaching review, Academy curriculum, and 28 SVG glossary cards relocalize instantaneously without resetting your level.
 - **Can I export a finished match to Claude, ChatGPT, or Gemini for deeper coaching?** Yes. Click **Ask AI Prompt** in any post-match review (or from Profile → Mistake Log) to copy a structured prompt containing the real security, your live drawings, and the day-by-day player-vs-AI position table.
 
@@ -85,4 +100,4 @@ Price Action Arena is an offline-capable, zero-leakage candlestick training simu
 
 *All historical simulations, automated pattern annotations, and AI reviews are provided strictly for educational chart-reading practice and are not guaranteed to be 100% accurate. Nothing herein constitutes investment advice.*
 
-*Part of [AlphaMao1](https://github.com/AlphaMao1) · Indexed in [investment-ai-lab](https://github.com/AlphaMao1/investment-ai-lab) · [License](LICENSE).*
+*Part of [AlphaMao1](https://github.com/AlphaMao1) · Indexed in [investment-ai-lab](https://github.com/AlphaMao1/investment-ai-lab) · [PolyForm Noncommercial 1.0.0](LICENSE).*

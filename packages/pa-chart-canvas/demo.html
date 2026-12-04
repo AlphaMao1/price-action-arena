@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>pa-chart-canvas — Standalone Synthetic Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #F6F7FA; color: #0F172A; padding: 20px; }
+    .wrap { max-width: 980px; margin: 0 auto; background: #FFF; border: 1px solid #E2E8F0; border-radius: 14px; padding: 18px; box-shadow: 0 8px 24px rgba(15,23,42,.06); }
+    .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+    h1 { font-size: 16px; font-weight: 700; }
+    .sub { font-size: 12px; color: #64748B; margin-top: 2px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+    button { border: 1px solid #CBD5E1; background: #FFF; color: #1E293B; border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    button.active { background: #2546E8; border-color: #2546E8; color: #FFF; }
+    .chart-box { height: 420px; width: 100%; border: 1px solid #E2E8F0; border-radius: 10px; overflow: hidden; }
+    .grade { margin-top: 12px; padding: 10px 12px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; font-size: 12px; line-height: 1.55; }
+    .good { color: #0D9D6E; font-weight: 700; }
+    .warn { color: #D97706; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>pa-chart-canvas · Standalone Synthetic Demo</h1>
+        <div class="sub">Zero-dependency Canvas candlestick renderer + magnetic OHLC drawing + ATR line grader (synthetic sample bars)</div>
+      </div>
+      <div class="bar" style="margin:0">
+        <button id="btn-lang">中文</button>
+        <button id="btn-pal">Palette: US (Green Up)</button>
+        <button id="btn-ema" class="active">20EMA</button>
+      </div>
+    </div>
+
+    <div class="bar">
+      <button data-tool="none" class="active">Pan / Crosshair</button>
+      <button data-tool="hline">Draw Key Level</button>
+      <button data-tool="stop">Draw Defense Stop</button>
+      <button data-tool="trend">Draw Trendline (2 clicks)</button>
+      <button id="btn-undo">Undo</button>
+      <button id="btn-clear">Clear</button>
+      <button id="btn-review">Toggle Review Overlays & Grade</button>
+    </div>
+
+    <div class="chart-box"><canvas id="demo-canvas"></canvas></div>
+    <div class="grade" id="grade-out">Pick <b>Draw Key Level</b> or <b>Draw Defense Stop</b>, click near a candle high/low to test 14px magnetic snapping, then click <b>Toggle Review Overlays &amp; Grade</b>.</div>
+  </div>
+
+  <script src="./pa-chart-canvas.js"></script>
+  <script>
+    (function () {
+      // Deterministic synthetic 75-bar consolidation + breakout sample (no real proprietary dataset)
+      function makeSyntheticBars() {
+        var bars = [];
+        var p = 100.0;
+        var ema = p;
+        var k = 2 / 21;
+        for (var i = 0; i < 75; i++) {
+          var drift = i < 20 ? 0.35 : (i < 58 ? Math.sin(i * 0.42) * 0.65 : (i === 59 ? 2.4 : 0.72));
+          var wave = Math.cos(i * 1.31) * 0.75;
+          var o = p;
+          var c = Number((o + drift + wave).toFixed(2));
+          var h = Number((Math.max(o, c) + 0.65 + Math.abs(Math.sin(i * 2.1)) * 0.9).toFixed(2));
+          var l = Number((Math.min(o, c) - 0.65 - Math.abs(Math.cos(i * 1.7)) * 0.85).toFixed(2));
+          var v = Math.round(1200 + (i >= 59 ? 1400 : 0) + Math.abs(Math.sin(i * 0.9)) * 900);
+          ema = i === 0 ? c : ema * (1 - k) + c * k;
+          var rel = i - 59;
+          bars.push({ o: o, h: h, l: l, c: c, v: v, ema: Number(ema.toFixed(2)), label: rel === 0 ? 'T0' : (rel > 0 ? 'T+' + rel : 'T' + rel) });
+          p = c;
+        }
+        return bars;
+      }
+
+      var bars = makeSyntheticBars();
+      var boxHigh = Math.max.apply(null, bars.slice(22, 59).map(function (b) { return b.h; }));
+      var stopRef = Number((bars[59].l - 0.5).toFixed(2));
+      var atr0 = 2.1;
+      var lang = 'en';
+      var pal = 'us';
+      var showEma = true;
+      var reviewOn = false;
+
+      var stdOverlays = [
+        { step: 1, label: 'Range Resistance', color: '#2546E8', style: 'solid', points: [{ barIndex: 22, price: boxHigh }, { barIndex: 74, price: boxHigh }] },
+        { step: 2, label: 'Defense Stop', color: '#E13B3B', style: 'dashed', points: [{ barIndex: 55, price: stopRef }, { barIndex: 74, price: stopRef }] },
+      ];
+      var stdMarkers = [
+        { barIndex: 59, pos: 'belowBar', shape: 'arrowUp', color: '#2546E8', title: 'T0 Breakout' },
+        { barIndex: 60, pos: 'aboveBar', shape: 'arrowDown', color: '#D97706', title: 'Follow-Through' },
+      ];
+
+      var chart = new window.PA_CHART.KlineCanvas(document.getElementById('demo-canvas'), {
+        lang: lang,
+        onUserLinesChange: renderGrade,
+      });
+
+      function syncChart(animate) {
+        chart.opts.lang = lang;
+        chart.setData({
+          bars: bars,
+          t0Index: 59,
+          paletteKey: pal,
+          showEma: showEma,
+          markers: reviewOn ? stdMarkers : [{ barIndex: 59, pos: 'belowBar', shape: 'circle', color: '#D97706', title: 'T0' }],
+          overlayLines: reviewOn ? stdOverlays : [],
+          animateOverlays: Boolean(animate),
+        });
+        renderGrade();
+      }
+
+      function renderGrade() {
+        var out = document.getElementById('grade-out');
+        var lines = chart.getUserLines();
+        if (!reviewOn) {
+          out.innerHTML = 'Drawn lines: <b>' + lines.length + '</b>. Toggle <b>Review Overlays &amp; Grade</b> to evaluate your drawings in ATR units.';
+          return;
+        }
+        var res = window.PA_CHART.gradeUserDrawings(lines, stdOverlays, stopRef, atr0, false, lang);
+        if (!res) {
+          out.innerHTML = 'Review overlays active (Resistance <b>' + boxHigh.toFixed(2) + '</b>, Stop <b>' + stopRef.toFixed(2) + '</b>). Draw a key level or stop line to test ATR grading.';
+          return;
+        }
+        out.innerHTML = res.map(function (r) {
+          return '<div><span class="' + r.tone + '">' + r.title + '</span> — ' + r.detail + '</div>';
+        }).join('');
+      }
+
+      document.querySelectorAll('[data-tool]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('[data-tool]').forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          chart.setDrawTool(btn.getAttribute('data-tool'));
+        });
+      });
+      document.getElementById('btn-undo').addEventListener('click', function () { chart.undoUserLine(); });
+      document.getElementById('btn-clear').addEventListener('click', function () { chart.clearUserLines(); });
+      document.getElementById('btn-ema').addEventListener('click', function (e) {
+        showEma = !showEma;
+        e.target.classList.toggle('active', showEma);
+        chart.setShowEma(showEma);
+      });
+      document.getElementById('btn-pal').addEventListener('click', function (e) {
+        pal = pal === 'us' ? 'cn' : 'us';
+        e.target.textContent = pal === 'us' ? 'Palette: US (Green Up)' : 'Palette: CN (Red Up)';
+        chart.setPalette(pal);
+      });
+      document.getElementById('btn-lang').addEventListener('click', function (e) {
+        lang = lang === 'en' ? 'zh' : 'en';
+        e.target.textContent = lang === 'en' ? '中文' : 'EN';
+        syncChart(false);
+      });
+      document.getElementById('btn-review').addEventListener('click', function (e) {
+        reviewOn = !reviewOn;
+        e.target.classList.toggle('active', reviewOn);
+        syncChart(reviewOn);
+      });
+
+      window.addEventListener('resize', function () { chart.resize(); });
+      syncChart(false);
+    }());
+  </script>
+</body>
+</html>
