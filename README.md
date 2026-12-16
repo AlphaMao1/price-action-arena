@@ -1,103 +1,103 @@
-# Price Action Arena
+# Price Action Arena（K线价格行为实战台）
 
-**English** | [简体中文](README.zh-CN.md)
+**简体中文** | [English](README.en.md)
 
-An interactive bilingual (`EN / 中文`) Price Action candlestick trading arena where you draw key levels, manage positions in 10% increments, and duel a zero-leakage stateful AI across **208 real historical CN A-share (T+1) and US stock/ETF (T+0)** setups—followed by a 4-frame dynamic coaching review.
+一款支持中英双语即时切换（`EN / 中文`）的真实裸 K 价格行为实战与复盘平台：在 **208 组真实前复权 A 股（T+1）与美股/ETF（T+0 双向）** 历史波段上亲手画线、以 10% 颗粒度自由调仓、与零泄漏有状态 AI 同台对决，赛后通过 4 帧动态画线复盘、6 大支柱学堂与 28 张可点击 SVG 图解词条把盘感沉淀为可复用的交易纪律。
 
-**Play immediately (zero install, zero API key):**
-- **Live Interactive App**: **[alphamao1.github.io/price-action-arena](https://alphamao1.github.io/price-action-arena/)**
-- **Offline Single-File Release**: Download `price-action-arena-v1.0.0-offline.zip` from **[GitHub Releases](https://github.com/AlphaMao1/price-action-arena/releases/latest)** and double-click the self-contained HTML file in any modern browser.
+**零安装、免 API Key、即点即玩：**
+- **在线直玩（GitHub Pages）**：**[alphamao1.github.io/price-action-arena](https://alphamao1.github.io/price-action-arena/)**
+- **离线单文件可玩版（GitHub Releases）**：前往 **[Releases 页面](https://github.com/AlphaMao1/price-action-arena/releases/latest)** 下载 `price-action-arena-v1.0.0-offline.zip`，解压后双击自包含 HTML 文件即可在浏览器离线畅玩。
 
 <p>
-  <a href="https://alphamao1.github.io/price-action-arena/">
-    <img src="./assets/exhibit_hero_en.png" alt="Price Action Arena Live Interactive Duel Workbench" width="100%">
+  <a href="https://alphamao1.github.io/price-action-arena/?lang=zh">
+    <img src="./assets/exhibit_hero_zh.png" alt="Price Action Arena 中文实战界面实景" width="100%">
   </a>
 </p>
 
 ---
 
-## Why It Exists & Design Guardrails
+## 为什么做它 & 核心设计边界（Design Guardrails）
 
-Most candlestick practice apps either show static hindsight charts or pit traders against hindsight-leaking indicators. Price Action Arena enforces realistic execution and strict causal boundaries so chart reading translates into position discipline:
+传统 K 线练习工具要么只给事后静态图、要么用含未来函数的指标复盘，很难练出真正的盘中风控与调仓节奏。本项目在交互与引擎上坚守三条底线：
 
-- **Zero-Spoiler Blind Execution**: During live play, security names, calendar dates, pattern labels, and AI conviction scores stay completely hidden—only the prior 60 pure bars, toggleable `20EMA`, volume, and your own live magnetic drawings appear. Every setup category mixes real continuation winners and twin failure traps **1:1** so you cannot guess the outcome from the drill filter.
-- **Zero-Leakage Causal AI Boundary**: The dual-stage LightGBM + stateful Price Action risk controller is trained strictly on historical daily bars **`<= 2023-12-31`** (with a 15-bar purge boundary) and verified out-of-sample on **127 strictly 2024–2026 levels (61.1% of the deck)**. The AI follows the exact same T+1 locks, limit-up/down freezes, 10% discrete sizing grid, and transaction costs as the human player.
-- **Honest Auto-Review & Source-Available Boundary**: Post-match motif labels, reference lines, and bar-by-bar evidence cards are generated offline by deterministic rules and audited for 100% sign-to-text consistency—with a clear first-review notice reminding players that automated reviews are an analytical mirror rather than investment advice. This repository openly publishes the standalone Canvas chart/drawing renderer, JSON data contract, and full anti-leakage audit methodology under **[PolyForm Noncommercial 1.0.0](LICENSE)** while keeping raw OHLCV datasets, level-curation pipelines, and trained AI model weights private (see [`NOTICE.md`](NOTICE.md)).
+- **盘中绝对零剧透**：实战时完全隐藏真实标的、日期、形态标签与 AI 评分，主图仅保留前 60 根裸 K、可开关的 `20EMA`、成交量与玩家手动画线。即便单选某一特定图形专练，真实主升/延续正例与假突破/破位反例也严格按 **1:1 盲排混抽**，杜绝靠筛选猜结局。
+- **零泄漏因果 AI 对手**：双层 LightGBM 统计先验 + 有状态价格行为风控控制器严格使用 **`<= 2023-12-31`** 的历史日线（叠加 15 日隔离净化窗）训练，并在 **127 关严格 2024–2026 样本外真实行情（占比 61.1%）** 中验证。AI 与玩家遵守完全一致的 T+1 锁仓、涨跌停冻结、10% 离散调仓档位与交易手续费。
+- **客观自动复盘声明与部分开源边界**：赛后形态归类、参考线与逐日价格行为拆解均由离线确定性算法自动生成（已通过全量 9,306 条证据的符号一致性校验），并在首次复盘弹窗明确提示「不保证 100% 准确、仅供学习对照、不构成投资建议」。本仓库按 **[PolyForm Noncommercial 1.0.0](LICENSE)** 公开独立的裸 K Canvas 画线渲染引擎、数据结构契约与完整防泄漏审计方法论（详见 [`NOTICE.md`](NOTICE.md)），同时将原始行情库、选关扫描管线与 AI 训练权重保留私有。
 
 ---
 
-## Core Features
+## 核心功能一览
 
-1. **Two Distinct Real-Market Rule Sets**
-   - **CN A-Shares (`T+1 Long Only`)**: `0%` to `100%` in `10%` steps (`11` levels), enforcing same-day buy lockups, sellable legacy balances, daily limit-up/limit-down execution constraints, and `8 bps` one-way friction.
-   - **US Stocks & US-Listed ETFs (`T+0 Bidirectional`)**: `-100%` to `+100%` in `10%` steps (`21` levels) across major US equities and gold/oil/sector ETFs (`TSLA`, `AMD`, `NVDA`, `META`, `USO`, `GLD`, `SLV`, `XLE`, `IWM`, `SMH`, etc.), supporting instant shorting and reversal flips with `5 bps` one-way cost.
-2. **Live Magnetic Drawing Tool & Automatic Line Grading**
-   - Sketch horizontal key levels, 2-point trendlines, and defense stop lines (with live breach alerts) directly on the candlestick chart. Post-match Frame 1 overlays your drawings in real unscaled prices against objective structural levels and grades stop placement in ATR units.
-3. **Single-Click Reveal & 4-Frame Dynamic Coaching Review**
-   - Confirming a day's position reveals the AI's move, pins both trade markers, and advances to the next bar in one fluid beat (desktop shortcuts: `←` / `→` adjust `10%`, `Space` confirms).
-   - After 15 bars, a 4-frame progressive review walks through: **(1) Context & Drawing Grade** → **(2) 3-Step Pivot Story** → **(3) You vs AI Bar-by-Bar Price Action Audit** → **(4) Actionable Rule, 5-Axis Skill Radar & 1-Click External LLM Prompt Export**.
-4. **Integrated Bilingual Price Action Academy (`EN / 中文`)**
-   - 6 structured curriculum pillars grounded in Al Brooks Price Action, Wyckoff liquidity traps, and VCP contraction mechanics, plus **28 clickable inline SVG glossary cards** accessible inside every review without losing your place.
-   - Auto-detects browser language (`EN` / `中文`) with an instant topbar toggle that relocalizes live sessions in place.
+1. **双市场真实交易制度**
+   - **A 股（`T+1 仅做多`）**：`0%`～`100%` 每 `10%` 一个控制点（共 11 档），真实模拟当日新买 T+1 锁定、老仓可卖额度、涨跌停板限制及单边 `0.08%` 交易成本。
+   - **美股及美股上市 ETF（`T+0 多空双向`）**：`-100%`～`+100%` 每 `10%` 一个控制点（共 21 档），覆盖美股龙头及黄金/原油/宽基行业 ETF（`TSLA`、`AMD`、`NVDA`、`META`、`USO`、`GLD`、`SLV`、`XLE`、`IWM`、`SMH` 等），支持顺势放空、破位反手与无涨跌停机制，单边成本 `0.05%`。
+2. **盘中磁吸三合一画线 + 赛后自动批改**
+   - 支持盘中随手画「水平关键位」「趋势斜线」「防守止损线（盘中触及高亮报警）」。赛后第 1 帧自动还原真实股价，把你的画线与系统客观结构线同图叠加，并按 ATR 误差批改防守止损位置。
+3. **单次点击亮牌推进 + 4 帧极简故事复盘**
+   - 确认当日仓位瞬间同步打出人机买卖气泡、更新深色 AI 对手卡并推进至下一棒（桌面端支持 `←` / `→` 调 10%、`Space` 一键确认推进）。
+   - 15 日结算后进入 4 帧渐进式复盘：**① 开局结构与画线批改** → **② 3 步看懂转折走势** → **③ 逐日人机仓位 PK 与实盘证据** → **④ 实战铁律、五维能力雷达与一键复制深度复盘提示词**。
+4. **6 大支柱价格行为学堂 + 28 张内嵌可点击 SVG 图解卡**
+   - 系统覆盖 Al Brooks 价格行为学四周期、单棒力学、20EMA 磁力、H2/L2/BP/VCP/Spring/MTR 结构、动态仓位管理与交易员方程；复盘正文中带下划线的专业术语均可随点随看 3 秒 SVG 示意图。
+   - 自动识别浏览器语言（中文环境默认中文，海外环境默认英文），顶栏随时一键切换 `EN / 中文` 且不中断当前对局。
 
 <p>
-  <img src="./assets/exhibit_review_en.png" alt="4-Frame Dynamic Post-Match Coaching Review" width="100%">
+  <img src="./assets/exhibit_review_en.png" alt="4帧动态教练复盘与逐日证据拆解" width="100%">
 </p>
 
 ---
 
-## Out-of-Sample AI Benchmark Verification
+## 样本外实测：PA-Alpha AI vs 常规基准
 
-Evaluated directly on the exact client-side JavaScript engine across all **208 symmetric 1:1 levels** and the **127 strictly out-of-sample (2024–2026) levels**, compared against five standard trading baselines under identical fees and T+1/T+0 constraints:
+直接在线上可玩引擎上对**全部 208 关（正反例 1:1 对称）**及**严格 2024–2026 样本外 127 关**进行逐关实测，在完全相同的手续费与 T+1/T+0 约束下对比 5 类基准：
 
-| Strategy | All 208 Avg Return | All 208 Profit Factor | All 208 Avg Drawdown | **2024–2026 OOS (127) Avg** | **OOS Profit Factor** | **OOS Drawdown** |
+| 策略 | 全 208 关均收益 | 全 208 关盈亏比 (PF) | 全 208 关平均回撤 | **2024–2026 样本外 (127关) 均收益** | **样本外 PF** | **样本外回撤** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **PA-Alpha AI (Opponent)** | **+13.18%** | **7.41** | **6.1%** | **+9.11%** | **4.80** | **6.0%** |
-| Hold 100% (All-In Buy & Hold) | +8.51% | 1.77 | 15.9% | +7.93% | 2.02 | 13.5% |
-| Hold 70% (Static 70% Long) | +5.31% | 1.56 | 11.9% | +5.19% | 1.72 | 10.3% |
-| Fixed Stop 5% / TP 12% | +3.13% | 1.50 | 7.9% | +2.80% | 1.50 | 7.5% |
-| Random Retail Sizing | +1.58% | 1.19 | 12.0% | +2.15% | 1.29 | 10.4% |
+| **PA-Alpha AI（对手盘）** | **+13.18%** | **7.41** | **6.1%** | **+9.11%** | **4.80** | **6.0%** |
+| 满仓 100% 死拿 | +8.51% | 1.77 | 15.9% | +7.93% | 2.02 | 13.5% |
+| 7 成仓位死拿 | +5.31% | 1.56 | 11.9% | +5.19% | 1.72 | 10.3% |
+| 固定 5% 止损 / 12% 止盈 | +3.13% | 1.50 | 7.9% | +2.80% | 1.50 | 7.5% |
+| 模拟散户随机调仓 | +1.58% | 1.19 | 12.0% | +2.15% | 1.29 | 10.4% |
 
-- On strict **2024–2026 OOS**, PA-Alpha outperforms `Hold 70%` on **70.9%** of levels and cuts average drawdown to **6.0%** (vs `13.5%` for `Hold 100%`), delivering **>2.3× higher profit factor** through disciplined T0 probing (`<=50%`), follow-through scaling, and immediate stop-invalidation exits/flips.
-- Across all **208 levels × 15 bars (`9,306` displayed Price Action evidence cards)**, automated consistency audits confirm **0** sign-to-text contradictions and **0** action-to-reason mismatches.
+- 在严格 **2024–2026 样本外** 127 关中，PA-Alpha 在 **70.9%** 的关卡上跑赢或打平 `7成死拿`，且凭借“T0 试探（<=50%）→ 跟随加仓 → 破位果断砍仓/反手”的纪律把平均回撤压至 **6.0%**（满仓死拿为 `13.5%`），盈亏比高出 **2.3 倍以上**。
+- 全库 **208 关 × 15 日共 9,306 条盘面证据卡片**已通过程序化一致性审计：**0 条**分数正负号与价格行为文案矛盾、**0 处**AI 行动与理由脱节。
 
 ---
 
-## Repository Map & Partial Source-Available Scope
+## 仓库结构与部分源码公开范围
 
-Licensed under **[PolyForm Noncommercial License 1.0.0](LICENSE)** (free for personal learning, study, and non-commercial research; commercial use or paid repackaging prohibited — see [`NOTICE.md`](NOTICE.md)):
+本仓库采用 **[PolyForm Noncommercial License 1.0.0](LICENSE)**（允许个人学习、研究与非商业使用，禁止任何商业化套壳与付费再分发，完整边界见 [`NOTICE.md`](NOTICE.md)）：
 
-| Path | What's Inside |
+| 路径 | 公开内容 |
 | :--- | :--- |
-| [`packages/pa-chart-canvas/`](./packages/pa-chart-canvas/) | Standalone zero-dependency High-DPI HTML5 Canvas candlestick renderer, `14px` magnetic OHLC drawing tool (`hline` / `stop` / `trend`), ATR drawing grader, equity duel curve, 5-axis skill radar SVG, and synthetic-data [`demo.html`](./packages/pa-chart-canvas/demo.html). |
-| [`docs/methodology.md`](./docs/methodology.md) | Full causal temporal purge specification (`<= 2023-12-31` + 15-bar purge), 10-rule Price Action consistency audit breakdown (`3,733 -> 0` contradictions fixed), CN `T+1` vs US/ETF `T+0` execution formulas, and benchmark protocol. |
-| [`schemas/level-contract.schema.json`](./schemas/level-contract.schema.json) | Formal JSON Schema (`draft-2020-12`) for zero-leakage blind-play OHLCV windows, safe entry-shift boundaries, overlay geometry, and bar-by-bar PA evidence cards. |
-| `gh-pages` & [Releases](https://github.com/AlphaMao1/price-action-arena/releases/latest) | Compiled bilingual web app (`alphamao1.github.io/price-action-arena`) and self-contained offline single-file HTML package. |
+| [`packages/pa-chart-canvas/`](./packages/pa-chart-canvas/) | 零依赖高分屏 HTML5 Canvas 裸 K 渲染器、`14px` 磁吸画线工具（水平关键位 / 防守止损线 / 趋势斜线）、ATR 自动画线批改函数、双净值曲线与五维能力雷达图，附带合成数据可运行示例 [`demo.html`](./packages/pa-chart-canvas/demo.html)。 |
+| [`docs/methodology.zh-CN.md`](./docs/methodology.zh-CN.md) | 完整因果时间隔离口径（`<= 2023-12-31` + 15 日净化窗）、10 项价格行为一致性自动审计明细（`3,733 -> 0` 矛盾清零）、A 股 `T+1` / 美股 `T+0` 撮合口径与基准对照协议。 |
+| [`schemas/level-contract.schema.json`](./schemas/level-contract.schema.json) | 零泄漏盲测关卡、安全入场偏移区间、复盘参考线几何与逐日证据卡片的正式 JSON Schema（`draft-2020-12`）。 |
+| `gh-pages` 与 [Releases](https://github.com/AlphaMao1/price-action-arena/releases/latest) | 编译后的中英双语在线试玩版（`alphamao1.github.io/price-action-arena`）与离线单文件 HTML 可玩包。 |
 
-*(Kept private: raw 79-symbol OHLCV CSVs, 1:1 twin-trap level scanner, LightGBM feature/training pipeline, calibrated weights, and stateful sizing solver.)*
+*（保留私有：79 只标的 17.6 万根原始前复权 CSV、1:1 正反例自动扫描切关脚本、LightGBM 特征工程与训练管线、校准模型权重及有状态调仓求解器。）*
 
 ---
 
-## Comparison & FAQ
+## 对比与常见问题（FAQ）
 
-Price Action Arena is an offline-capable, zero-leakage candlestick training simulator focused on Al Brooks Price Action, Wyckoff Spring/Distribution structure, and dynamic 10%-step position sizing across real Chinese A-share and US equity/ETF daily bars.
+Price Action Arena 是一款纯浏览器离线可运行的双语 K 线价格行为实战模拟器，聚焦 Al Brooks 价格行为学、威科夫弹簧/派发结构与 10% 颗粒度仓位管理训练，覆盖真实 A 股与美股/ETF 日线波段。
 
-| Dimension | Static Chart Replay Tools | Chat-First AI Chart Analysis | Price Action Arena |
+| 对比维度 | 传统静态复盘软件 | 通用聊天框 AI 看图 | Price Action Arena |
 | :--- | :--- | :--- | :--- |
-| **Hindsight Bias** | Ticker, date, or known pattern often visible | User describes charts after the move | Hidden ticker/date, linear price masking, 1:1 balanced winner/trap blind draws |
-| **Position Sizing Mechanics** | Binary buy/sell or paper all-in | No execution state or T+1 constraint | Discrete 10% grid with real CN T+1 locks, limit freezes, and US/ETF T+0 short flips |
-| **Opponent & Feedback** | Solo replay with no causal benchmark | Generic textbook commentary | Strictly `<=2023` causal AI duel + bar-by-bar real-OHLCV evidence + line grading |
-| **Deployment Friction** | Account sign-up or desktop install | Requires paid API keys | Zero-install GitHub Pages web app + single-file offline HTML release (`~331 KB` zip) |
+| **防事后诸葛亮** | 常暴露代码/日期或已知走势 | 往往走完后才截图提问 | 隐藏标的与日期 + 股价等比脱敏 + 1:1 正反盲抽 |
+| **真实仓位制度** | 多为全仓一键买卖 | 无连续仓位与制度约束 | 10% 精细调仓 + A股 T+1 锁仓与涨跌停 + 美股/ETF T+0 反手做空 |
+| **对手盘与复盘** | 单机空跑、缺乏客观参照 | 容易套用泛泛教科书话术 | 严格 `<=2023` 零泄漏因果 AI 对决 + 当日真实量价证据 + 自画线批改 |
+| **使用门槛** | 需注册账号或安装桌面端 | 需配置大模型 API Key | 打开 GitHub Pages 即玩，或下载 `~331 KB` 离线单文件包双击即玩 |
 
-### FAQ
+### 常见问题
 
-- **Does it require an API key, login, or internet connection?** No. Both the GitHub Pages app and the single-file offline Release run 100% locally inside your browser with zero external requests and zero telemetry.
-- **Why is only part of the source code published here?** This repository follows a source-available model under **[PolyForm Noncommercial 1.0.0](LICENSE)**: the standalone Canvas candlestick & magnetic drawing engine ([`packages/pa-chart-canvas/`](./packages/pa-chart-canvas/)), level schema ([`schemas/`](./schemas/)), causal audit methodology ([`docs/methodology.md`](./docs/methodology.md)), and compiled web/offline playable builds are published for free non-commercial learning, while raw historical datasets, level-curation recipes, and LightGBM training weights stay private (see [`NOTICE.md`](NOTICE.md)).
-- **Can I switch between English and Chinese mid-game?** Yes. Click `EN / 中文` in the top-right bar at any time—the active chart, live AI duel tape, 4-frame coaching review, Academy curriculum, and 28 SVG glossary cards relocalize instantaneously without resetting your level.
-- **Can I export a finished match to Claude, ChatGPT, or Gemini for deeper coaching?** Yes. Click **Ask AI Prompt** in any post-match review (or from Profile → Mistake Log) to copy a structured prompt containing the real security, your live drawings, and the day-by-day player-vs-AI position table.
+- **需要联网、登录账号或填写 API Key 吗？** 完全不需要。无论是 GitHub Pages 在线版还是 Releases 离线单文件包，均 100% 在本地浏览器内运行，零外部网络请求、零隐私上报。
+- **为什么只公开部分代码？** 本仓库采用 **[PolyForm Noncommercial 1.0.0](LICENSE)** 部分源码公开策略：面向开发者公开独立可运行的裸 K 画线渲染引擎（[`packages/pa-chart-canvas/`](./packages/pa-chart-canvas/)）、数据结构契约（[`schemas/`](./schemas/)）、防泄漏审计方法论（[`docs/methodology.zh-CN.md`](./docs/methodology.zh-CN.md)）以及完整的在线/离线试玩包；底层的原始行情库、形态选关配方与 LightGBM 模型权重保持私有以防止商业套壳搬运（详见 [`NOTICE.md`](NOTICE.md)）。
+- **打到一半能随时切换英文/中文吗？** 可以。点击右上角 `EN / 中文` 按钮，当前对局主图、动作记录、4 帧复盘、6 大支柱学堂与 28 张 SVG 图解词条会毫秒级原地切换，不丢失本局进度。
+- **可以把单关战局导出让外部大模型（Claude / ChatGPT / Gemini / DeepSeek）帮我复盘吗？** 可以。赛后复盘页或「档案 → 错题本」内点 **问AI深拆**，即可一键复制包含真实标的、手动画线与 T0～T+14 人机仓位对照的结构化提示词。
 
 ---
 
-*All historical simulations, automated pattern annotations, and AI reviews are provided strictly for educational chart-reading practice and are not guaranteed to be 100% accurate. Nothing herein constitutes investment advice.*
+*本工具的全部历史行情模拟、自动形态标注与 AI 复盘解读均仅供价格行为学学习与盘感训练参考，不保证 100% 准确，不构成任何证券投资建议。*
 
-*Part of [AlphaMao1](https://github.com/AlphaMao1) · Indexed in [investment-ai-lab](https://github.com/AlphaMao1/investment-ai-lab) · [PolyForm Noncommercial 1.0.0](LICENSE).*
+*归属 [AlphaMao1](https://github.com/AlphaMao1) · 作品集总索引见 [investment-ai-lab](https://github.com/AlphaMao1/investment-ai-lab) · [PolyForm Noncommercial 1.0.0](LICENSE)。*
