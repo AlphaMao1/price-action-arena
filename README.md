@@ -1,6 +1,6 @@
 # Price Action Arena（K线价格行为实战台）
 
-**简体中文** | [English](README.en.md)
+**简体中文** | **[English README →](README.en.md)** · **[Play in English →](https://alphamao1.github.io/price-action-arena/?lang=en)**
 
 一款支持中英双语即时切换（`EN / 中文`）的真实裸 K 价格行为实战与复盘平台：在 **208 组真实前复权 A 股（T+1）与美股/ETF（T+0 双向）** 历史波段上亲手画线、以 10% 颗粒度自由调仓、与零泄漏有状态 AI 同台对决，赛后通过 4 帧动态画线复盘、6 大支柱学堂与 28 张可点击 SVG 图解词条把盘感沉淀为可复用的交易纪律。
 
@@ -13,6 +13,8 @@
     <img src="./assets/exhibit_hero_zh.png" alt="Price Action Arena 中文实战界面实景" width="100%">
   </a>
 </p>
+
+![画线调仓对决与四帧复盘实机演示](./assets/demo_duel_en.gif)
 
 ---
 

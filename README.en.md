@@ -10,9 +10,18 @@ An interactive bilingual (`EN / 中文`) Price Action candlestick trading arena 
 
 <p>
   <a href="https://alphamao1.github.io/price-action-arena/">
+    <img src="./assets/demo_duel_en.gif" alt="Price Action Arena Live Interactive Duel & 4-Frame Coaching Review" width="100%">
+  </a>
+</p>
+
+<details><summary>Static high-DPI screenshots</summary>
+
+<p>
+  <a href="https://alphamao1.github.io/price-action-arena/">
     <img src="./assets/exhibit_hero_en.png" alt="Price Action Arena Live Interactive Duel Workbench" width="100%">
   </a>
 </p>
+</details>
 
 ---
 
