@@ -1,0 +1,5 @@
+_dist_pages/
+_dist_release/
+__pycache__/
+*.pyc
+.DS_Store

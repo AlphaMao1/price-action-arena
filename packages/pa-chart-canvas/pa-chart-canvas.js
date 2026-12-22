@@ -1,11 +1,4 @@
-/*
- * PA-Chart-Canvas — Standalone High-DPI Canvas 2D Candlestick, Magnetic Drawing & Review Overlay Engine
- * Copyright (c) 2026 AlphaMao1
- * SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
- *
- * Part of Price Action Arena (https://github.com/AlphaMao1/price-action-arena)
- * Free for personal, educational, and non-commercial use. Commercial use prohibited.
- */
+/* PA-Arena v3 · High-DPI Canvas 2D K-Line, Magnetic Drawing Tool & Mini Chart Engine (ES2017 / Chrome 61) */
 (function () {
   'use strict';
 
@@ -13,8 +6,6 @@
     cn: { up: '#E13B3B', upVol: 'rgba(225,59,59,0.28)', down: '#0D9D6E', downVol: 'rgba(13,157,110,0.28)' },
     us: { up: '#0D9D6E', upVol: 'rgba(13,157,110,0.28)', down: '#E13B3B', downVol: 'rgba(225,59,59,0.28)' },
   };
-
-  function isEn(inst) { if (inst && inst.opts && inst.opts.lang) return inst.opts.lang === 'en'; return window.PA_I18N ? Boolean(window.PA_I18N.isEn(this)) : true; }
 
   function clamp(v, lo, hi) {
     return Math.max(lo, Math.min(hi, v));
@@ -34,6 +25,13 @@
     this.opts = options || {};
     this.bars = [];
     this.showEma = true;
+    this.showEma10 = false;
+    this.showEma60 = false;
+    this.showRange20 = false;
+    this.showBenchmark = false;
+    this._ema10 = [];
+    this._ema60 = [];
+    this.bmLabel = '大盘';
     this.paletteKey = 'cn';
     this.t0Index = 59;
     this.markers = [];
@@ -79,6 +77,21 @@
 
   KlineCanvas.prototype.setShowEma = function (flag) {
     this.showEma = Boolean(flag);
+    this.render();
+  };
+
+  KlineCanvas.prototype.setShowBenchmark = function (flag) {
+    this.showBenchmark = Boolean(flag);
+    this.render();
+  };
+
+  KlineCanvas.prototype.setIndicators = function (cfg) {
+    if (!cfg) return;
+    if (typeof cfg.ema20 === 'boolean') this.showEma = cfg.ema20;
+    if (typeof cfg.ema10 === 'boolean') this.showEma10 = cfg.ema10;
+    if (typeof cfg.ema60 === 'boolean') this.showEma60 = cfg.ema60;
+    if (typeof cfg.range20 === 'boolean') this.showRange20 = cfg.range20;
+    if (typeof cfg.benchmark === 'boolean') this.showBenchmark = cfg.benchmark;
     this.render();
   };
 
@@ -131,6 +144,28 @@
     this.overlayLines = cfg.overlayLines || [];
     if (typeof cfg.selectedBar !== 'undefined') this.selectedBar = cfg.selectedBar;
     if (typeof cfg.showEma === 'boolean') this.showEma = cfg.showEma;
+    if (typeof cfg.showEma10 === 'boolean') this.showEma10 = cfg.showEma10;
+    if (typeof cfg.showEma60 === 'boolean') this.showEma60 = cfg.showEma60;
+    if (typeof cfg.showRange20 === 'boolean') this.showRange20 = cfg.showRange20;
+    if (typeof cfg.showBenchmark === 'boolean') this.showBenchmark = cfg.showBenchmark;
+    this._ema10 = [];
+    this._ema60 = [];
+    if (this.bars.length) {
+      var k10 = 2 / 11;
+      var k60 = 2 / 61;
+      var e10 = this.bars[0].c;
+      var e60 = this.bars[0].c;
+      for (var bi = 0; bi < this.bars.length; bi++) {
+        var cv = this.bars[bi].c;
+        if (bi > 0) {
+          e10 = cv * k10 + e10 * (1 - k10);
+          e60 = cv * k60 + e60 * (1 - k60);
+        }
+        this._ema10.push(e10);
+        this._ema60.push(e60);
+      }
+    }
+    if (typeof cfg.bmLabel === 'string' && cfg.bmLabel) this.bmLabel = cfg.bmLabel;
     if (cfg.paletteKey) this.paletteKey = cfg.paletteKey;
 
     if (cfg.focusRange && cfg.focusRange.length === 2) {
@@ -317,12 +352,14 @@
           if (typeof self.opts.onUserLinesChange === 'function') {
             self.opts.onUserLinesChange(self.getUserLines());
           }
+          if (window.PA_XHS) window.PA_XHS.vibrate('light');
           self.render();
           return;
         }
         if (self.drawTool === 'trend') {
           if (!self.pendingPt) {
             self.pendingPt = { idx: idx, price: snapped };
+            if (window.PA_XHS) window.PA_XHS.vibrate('light');
             self.render();
           } else {
             if (idx === self.pendingPt.idx) idx = Math.min(self.bars.length - 1, idx + 3);
@@ -338,6 +375,7 @@
             if (typeof self.opts.onUserLinesChange === 'function') {
               self.opts.onUserLinesChange(self.getUserLines());
             }
+            if (window.PA_XHS) window.PA_XHS.vibrate('light');
             self.render();
           }
           return;
@@ -493,7 +531,7 @@
       ctx.fillStyle = '#94A3B8';
       ctx.font = '12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(isEn(this) ? 'Loading real historical bars…' : '正在准备真实历史裸 K 数据…', w / 2, h / 2);
+      ctx.fillText('正在准备真实历史裸 K 数据…', w / 2, h / 2);
       ctx.restore();
       return;
     }
@@ -516,10 +554,42 @@
         if (b.ema < lo) lo = b.ema;
         if (b.ema > hi) hi = b.ema;
       }
+      if (this.showEma10 && isFinite(this._ema10[i])) {
+        if (this._ema10[i] < lo) lo = this._ema10[i];
+        if (this._ema10[i] > hi) hi = this._ema10[i];
+      }
+      if (this.showEma60 && isFinite(this._ema60[i])) {
+        if (this._ema60[i] < lo) lo = this._ema60[i];
+        if (this._ema60[i] > hi) hi = this._ema60[i];
+      }
       if ((b.v || 0) > maxVol) maxVol = b.v || 0;
     }
     /* Include overlay lines inside visible price window (with gentle clamp so outliers don't squash candles) */
     var spanBase = Math.max(hi - lo, hi * 0.02, 1e-4);
+    /* Optional synchronized market benchmark curve (沪深300 / SPY real points shown on tag) */
+    var bmRefIdx = -1;
+    var bmPrices = null;
+    var bmLastVal = null;
+    if (this.showBenchmark && ve > vs) {
+      var candRef = clamp(this.t0Index - 28, vs, Math.min(ve - 1, this.t0Index));
+      if (this.bars[candRef] && isFinite(this.bars[candRef].bmC) && this.bars[candRef].bmC > 0) {
+        bmRefIdx = candRef;
+        var refClose = this.bars[bmRefIdx].c;
+        var refBm = this.bars[bmRefIdx].bmC;
+        bmPrices = {};
+        for (i = vs; i < ve; i++) {
+          var bc = this.bars[i].bmC;
+          if (!isFinite(bc) || bc <= 0) continue;
+          var bp = refClose * (bc / refBm);
+          bmPrices[i] = bp;
+          bmLastVal = bc;
+          if (bp >= lo - spanBase * 0.22 && bp <= hi + spanBase * 0.22) {
+            if (bp < lo) lo = bp;
+            if (bp > hi) hi = bp;
+          }
+        }
+      }
+    }
     for (i = 0; i < this.overlayLines.length; i++) {
       var ol = this.overlayLines[i];
       for (var j = 0; j < (ol.points || []).length; j++) {
@@ -616,10 +686,131 @@
       ctx.fillRect(cx - bodyW / 2, topY, bodyW, bh);
     }
 
+    /* Optional normalized market benchmark curve (sleek slate-violet dashed line, strictly clipped to price area) */
+    if (this.showBenchmark && bmPrices && bmRefIdx >= 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(rect.x, rect.y, rect.w, rect.priceH);
+      ctx.clip();
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 1.6;
+      ctx.lineJoin = 'round';
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      var bmStarted = false;
+      var lastBmX = 0;
+      var lastBmY = 0;
+      for (i = vs; i < ve; i++) {
+        if (typeof bmPrices[i] !== 'number') continue;
+        var bx = this._idxToX(i, rect);
+        var by = this._priceToY(bmPrices[i], rect);
+        if (!bmStarted) {
+          ctx.moveTo(bx, by);
+          bmStarted = true;
+        } else {
+          ctx.lineTo(bx, by);
+        }
+        lastBmX = bx;
+        lastBmY = by;
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (bmStarted) {
+        /* Subtle anchor ring at normalization reference point */
+        var refX = this._idxToX(bmRefIdx, rect);
+        var refY = this._priceToY(bmPrices[bmRefIdx], rect);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#64748B';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(refX, refY, 3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        /* Real index name + live point label at end of benchmark line */
+        var valStr = isFinite(bmLastVal) ? (bmLastVal >= 1000 ? Math.round(bmLastVal) : bmLastVal.toFixed(1)) : '';
+        var tagTxt = (this.bmLabel || '大盘') + (valStr ? ' ' + valStr : '');
+        ctx.font = 'bold 9.5px "SF Mono", Menlo, Consolas, "PingFang SC", sans-serif';
+        var tw = ctx.measureText(tagTxt).width + 8;
+        var tx = clamp(lastBmX - tw - 4, rect.x + 6, rect.x + rect.w - tw - 4);
+        var ty = clamp(lastBmY - 12, rect.y + 26, rect.y + rect.priceH - 16);
+        ctx.fillStyle = 'rgba(241, 245, 249, 0.94)';
+        ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(tx, ty, tw, 14);
+        ctx.strokeRect(tx, ty, tw, 14);
+        ctx.fillStyle = '#334155';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(tagTxt, tx + 4, ty + 7);
+      }
+      ctx.restore();
+    }
+
+    /* Optional 20-bar causal High / Low range reference lines */
+    if (this.showRange20 && ve > vs) {
+      var rEnd = ve - 1;
+      var rStart = Math.max(0, rEnd - 19);
+      var rHi = -Infinity;
+      var rLo = Infinity;
+      for (i = rStart; i <= rEnd; i++) {
+        if (this.bars[i].h > rHi) rHi = this.bars[i].h;
+        if (this.bars[i].l < rLo) rLo = this.bars[i].l;
+      }
+      if (isFinite(rHi) && isFinite(rLo)) {
+        var xStart = this._idxToX(Math.max(vs, rStart), rect);
+        var xEnd = rect.x + rect.w;
+        var yRHi = Math.round(this._priceToY(rHi, rect)) + 0.5;
+        var yRLo = Math.round(this._priceToY(rLo, rect)) + 0.5;
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.1;
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(xStart, yRHi);
+        ctx.lineTo(xEnd, yRHi);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(5, 150, 105, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(xStart, yRLo);
+        ctx.lineTo(xEnd, yRLo);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = 'bold 9.5px "SF Mono", Menlo, Consolas, sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillStyle = '#B91C1C';
+        ctx.fillText('20H ' + fmtPrice(rHi), xEnd - 4, Math.max(rect.y + 12, yRHi - 2));
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#047857';
+        ctx.fillText('20L ' + fmtPrice(rLo), xEnd - 4, Math.min(rect.y + rect.priceH - 12, yRLo + 2));
+        ctx.restore();
+      }
+    }
+
+    /* 60EMA medium trend violet line */
+    if (this.showEma60 && this._ema60.length) {
+      ctx.save();
+      ctx.strokeStyle = '#7C3AED';
+      ctx.lineWidth = 1.45;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      var s60 = false;
+      for (i = vs; i < ve; i++) {
+        var v60 = this._ema60[i];
+        if (!isFinite(v60)) continue;
+        var x60 = this._idxToX(i, rect);
+        var y60 = this._priceToY(v60, rect);
+        if (!s60) { ctx.moveTo(x60, y60); s60 = true; } else { ctx.lineTo(x60, y60); }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
     /* 20EMA smooth blue line */
     if (this.showEma) {
       ctx.save();
-      ctx.strokeStyle = '#2546E8';
+      ctx.strokeStyle = '#2563EB';
       ctx.lineWidth = 1.75;
       ctx.lineJoin = 'round';
       ctx.beginPath();
@@ -635,6 +826,25 @@
         } else {
           ctx.lineTo(ex, ey);
         }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* 10EMA fast momentum amber line */
+    if (this.showEma10 && this._ema10.length) {
+      ctx.save();
+      ctx.strokeStyle = '#D97706';
+      ctx.lineWidth = 1.3;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      var s10 = false;
+      for (i = vs; i < ve; i++) {
+        var v10 = this._ema10[i];
+        if (!isFinite(v10)) continue;
+        var x10 = this._idxToX(i, rect);
+        var y10 = this._priceToY(v10, rect);
+        if (!s10) { ctx.moveTo(x10, y10); s10 = true; } else { ctx.lineTo(x10, y10); }
       }
       ctx.stroke();
       ctx.restore();
@@ -656,7 +866,7 @@
       ctx.fillStyle = '#0369A1';
       ctx.font = 'bold 10px -apple-system, "PingFang SC", sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText(isEn(this) ? 'Start set · Click 2nd point' : '起点已定·点选第2点', clamp(ppx + 8, rect.x + 4, rect.x + rect.w - 130), clamp(ppy - 8, rect.y + 12, rect.y + rect.priceH - 8));
+      ctx.fillText('起点已定·点选第2点', clamp(ppx + 8, rect.x + 4, rect.x + rect.w - 96), clamp(ppy - 8, rect.y + 12, rect.y + rect.priceH - 8));
       ctx.restore();
     }
 
@@ -768,12 +978,9 @@
         ctx.stroke();
         ctx.setLineDash([]);
 
-        var en = isEn(this);
         var tag = breached
-          ? (en ? '⚠ Stop Breached ' : '⚠ 触及你的防守线 ') + fmtPrice(ln.price)
-          : (ln.kind === 'stop'
-              ? (isReview ? (en ? 'Your Stop ' : '你的防守线 ') : (en ? 'Stop ' : '防守线 '))
-              : (isReview ? (en ? 'Your Level ' : '你的关键位 ') : (en ? 'Level ' : '关键位 '))) + fmtPrice(ln.price);
+          ? '⚠ 触及你的防守线 ' + fmtPrice(ln.price)
+          : (ln.kind === 'stop' ? (isReview ? '你的防守线 ' : '防守线 ') : (isReview ? '你的关键位 ' : '关键位 ')) + fmtPrice(ln.price);
         ctx.font = 'bold 10px -apple-system, "PingFang SC", sans-serif';
         var tw = ctx.measureText(tag).width + 10;
         var tx = rect.x + 6;
@@ -927,9 +1134,8 @@
   };
 
   /* ------------------------------------------------------------------ User Drawing Grader */
-  function gradeUserDrawings(userLines, stdLines, stop0, atr0, isShort, lang) {
+  function gradeUserDrawings(userLines, stdLines, stop0, atr0) {
     if (!userLines || !userLines.length) return null;
-    var en = lang ? (lang === 'en') : (window.PA_I18N ? Boolean(window.PA_I18N.isEn()) : true);
     var a = Math.max(Number(atr0) || 1, 1e-4);
     var res = [];
     var stopLine = null;
@@ -941,36 +1147,23 @@
     }
     if (stopLine && isFinite(stop0)) {
       var diffAtr = Math.abs(stopLine.price - stop0) / a;
-      var tighter = isShort ? (stopLine.price < stop0) : (stopLine.price > stop0);
       if (diffAtr <= 0.45) {
         res.push({
           tone: 'good',
-          title: en
-            ? 'Spot-on Stop Placement (within ' + diffAtr.toFixed(2) + ' ATR)'
-            : '防守止损线画得很准（仅差 ' + diffAtr.toFixed(2) + ' ATR）',
-          detail: en
-            ? 'Your stop (' + fmtPrice(stopLine.price) + ') aligns closely with the objective structural stop (' + fmtPrice(stop0) + '). Clean risk anchor!'
-            : '你标出的防守线（' + fmtPrice(stopLine.price) + '）几乎贴合客观结构证伪位（' + fmtPrice(stop0) + '），纪律锚点清晰！',
+          title: '防守止损线画得很准（仅差 ' + diffAtr.toFixed(2) + ' ATR）',
+          detail: '你标出的防守线（' + fmtPrice(stopLine.price) + '）几乎贴合客观结构证伪位（' + fmtPrice(stop0) + '），纪律锚点清晰！',
         });
-      } else if (tighter) {
+      } else if (stopLine.price > stop0) {
         res.push({
           tone: 'warn',
-          title: en
-            ? 'Stop Line Slightly Tight (' + diffAtr.toFixed(1) + ' ATR inside structure)'
-            : '你的防守止损线偏紧（距标准位内缩 ' + diffAtr.toFixed(1) + ' ATR）',
-          detail: en
-            ? 'Stops placed inside the structure risk getting shaken out by normal noise; the objective stop sits at ' + fmtPrice(stop0) + '.'
-            : '止损设在结构内部容易被正常缩量洗盘扫出局；标准证伪防守位在 ' + fmtPrice(stop0) + '（信号棒/结构外沿）。',
+          title: '你的防守止损线偏紧（高出标准位 ' + diffAtr.toFixed(1) + ' ATR）',
+          detail: '止损设在结构内部容易被正常缩量洗盘扫出局；标准证伪防守位在 ' + fmtPrice(stop0) + '（信号棒/结构外沿）。',
         });
       } else {
         res.push({
           tone: 'warn',
-          title: en
-            ? 'Stop Line Slightly Wide (' + diffAtr.toFixed(1) + ' ATR beyond structure)'
-            : '你的防守止损线偏宽（超出标准位 ' + diffAtr.toFixed(1) + ' ATR）',
-          detail: en
-            ? 'Wide stops magnify false-breakout losses; the objective structural invalidation level sits at ' + fmtPrice(stop0) + '.'
-            : '防线给得过宽会放大单笔假突破亏损；标准结构证伪位在 ' + fmtPrice(stop0) + '，有效击穿就应果断控仓。',
+          title: '你的防守止损线偏宽（低于标准位 ' + diffAtr.toFixed(1) + ' ATR）',
+          detail: '防线给得过宽会放大单笔假突破亏损；标准结构证伪位在 ' + fmtPrice(stop0) + '，有效跌破就应果断减仓。',
         });
       }
     }
@@ -987,7 +1180,7 @@
           var d = Math.abs(keyLines[i].price - sp) / a;
           if (d < bestD) {
             bestD = d;
-            bestLbl = sl.label || (en ? 'Key Level' : '关键结构位');
+            bestLbl = sl.label || '关键结构位';
             bestStd = sp;
             bestUsr = keyLines[i].price;
           }
@@ -996,34 +1189,22 @@
       if (bestD <= 0.55) {
         res.push({
           tone: 'good',
-          title: en
-            ? 'Nailed "' + bestLbl + '" (' + bestD.toFixed(2) + ' ATR error)'
-            : '精准找到「' + bestLbl + '」（误差 ' + bestD.toFixed(2) + ' ATR）',
-          detail: en
-            ? 'Your live level (' + fmtPrice(bestUsr) + ') closely matches the structural reference (' + fmtPrice(bestStd) + '). Sharp chart eye!'
-            : '你盘中亲手画的关键位 ' + fmtPrice(bestUsr) + ' 与标准结构线 ' + fmtPrice(bestStd) + ' 高度重合，裸 K 找位能力出色！',
+          title: '精准找到「' + bestLbl + '」（误差 ' + bestD.toFixed(2) + ' ATR）',
+          detail: '你盘中亲手画的关键位 ' + fmtPrice(bestUsr) + ' 与标准结构线 ' + fmtPrice(bestStd) + ' 高度重合，裸 K 找位能力出色！',
         });
       } else if (bestD < 10) {
         res.push({
           tone: 'warn',
-          title: en
-            ? 'Key Level Slightly Offset (' + bestD.toFixed(1) + ' ATR from "' + bestLbl + '")'
-            : '关键位略有偏移（距「' + bestLbl + '」差 ' + bestD.toFixed(1) + ' ATR）',
-          detail: en
-            ? 'Compare your dashed cyan line against the solid blue structural level—focus on multi-touch swing highs and range boundaries.'
-            : '请对比图上青色虚线（你的画线）与蓝色实线（标准结构位），多关注多次触碰形成的前高/箱沿。',
+          title: '关键位略有偏移（距「' + bestLbl + '」差 ' + bestD.toFixed(1) + ' ATR）',
+          detail: '请对比图上青色虚线（你的画线）与蓝色实线（标准结构位），多关注多次触碰形成的前高/箱沿。',
         });
       }
     }
     if (!res.length) {
       res.push({
         tone: 'good',
-        title: en
-          ? 'Overlaid Your ' + userLines.length + ' Trendline(s) for Comparison'
-          : '已叠加你盘中绘制的 ' + userLines.length + ' 条趋势参考线',
-        detail: en
-          ? 'Compare your dashed cyan lines against the reference structure to review slope and swing-pivot alignment.'
-          : '对比青色虚线（你的视角）与系统标准结构线，复盘自己在趋势斜率与拐点锚定上的差异。',
+        title: '已叠加你盘中绘制的 ' + userLines.length + ' 条趋势参考线',
+        detail: '对比青色虚线（你的视角）与系统标准结构线，复盘自己在趋势斜率与拐点锚定上的差异。',
       });
     }
     return res;
@@ -1076,7 +1257,7 @@
     ctx.restore();
   }
 
-  function renderEquityMini(canvas, playerCurve, aiCurve, lang) {
+  function renderEquityMini(canvas, playerCurve, aiCurve) {
     if (!canvas) return;
     var ctx = canvas.getContext('2d');
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -1094,7 +1275,7 @@
       ctx.fillStyle = '#94A3B8';
       ctx.font = '11px -apple-system, "PingFang SC", sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText((lang ? lang === 'en' : isEn()) ? 'Equity duel curves plot after Day 1' : '完成首日推演后实时绘制双净值曲线', w / 2, h / 2 + 3);
+      ctx.fillText('完成首日推演后实时绘制双净值曲线', w / 2, h / 2 + 3);
       ctx.restore();
       return;
     }
@@ -1159,18 +1340,17 @@
     ctx.restore();
   }
 
-  function renderRadarSvg(skills, lang) {
+  function renderRadarSvg(skills) {
     /* 5-Axis Price Action Skill Radar */
     var cx = 115;
     var cy = 108;
     var R = 64;
-    var en = lang ? (lang === 'en') : isEn();
     var axes = [
-      { key: 'cycle_read', label: en ? 'Cycle & Levels' : '周期与画线' },
-      { key: 'follow_add', label: en ? 'Follow-Through' : '右侧跟随' },
-      { key: 'invalid_cut', label: en ? 'Stop Cut' : '证伪止损' },
-      { key: 'climax_protect', label: en ? 'Climax Guard' : '高潮锁利' },
-      { key: 'short_flip', label: en ? 'Short & Flip' : '双向反手' },
+      { key: 'cycle_read', label: '周期与画线' },
+      { key: 'follow_add', label: '右侧跟随' },
+      { key: 'invalid_cut', label: '证伪止损' },
+      { key: 'climax_protect', label: '高潮锁利' },
+      { key: 'short_flip', label: '双向反手' },
     ];
     var map = {};
     var i;
