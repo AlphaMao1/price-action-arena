@@ -2683,5 +2683,19 @@ dialog.pa-dialog::backdrop {
   .desk-only-inline { display: inline-flex; }
   .mob-stage-wrap { display: none; }
   .ai-live-strip { display: none; }
-  .score-nums { min-width: 460px; }
+  .score-nums { min-width: 460px; margin-top: 0; padding-top: 0; border-top: 0; }
+  .score-strip { display: flex; align-items: center; justify-content: space-between; padding: 9px 16px; margin-bottom: 10px; }
+  .arena-root { padding: 12px 16px; overflow: hidden; }
+  .arena-body {
+    display: grid;
+    grid-template-columns: 254px minmax(500px, 1fr) 354px;
+    grid-gap: 12px;
+    align-items: stretch;
+    overflow: hidden;
+  }
+  .arena-left-col { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .arena-center-col { flex: 1; min-height: 0; overflow: hidden; }
+  .chart-card { flex: 1; min-height: 280px; }
+  .chart-canvas-wrap { flex: 1; height: auto; min-height: 260px; }
+  .arena-right-col { margin-top: 0; min-height: 0; overflow-y: auto; }
 }

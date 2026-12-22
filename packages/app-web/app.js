@@ -828,6 +828,7 @@
         '<div class="topbar-actions">' +
           '<button type="button" class="pill-btn desk-only-inline" id="btn-cycle-mkt" title="切换市场范围">' + mktLbl + '</button>' +
           '<button type="button" class="pill-btn desk-only-inline" id="btn-toggle-pal" title="切换红涨绿跌 / 绿涨红跌">' + palLbl + '</button>' +
+          '<button type="button" class="pill-btn" id="btn-toggle-lang" title="Switch language / 切换语言">' + (window.__PAA_LANG__ === 'en' ? '中文' : 'EN') + '</button>' +
           '<button type="button" class="pill-btn" id="btn-new-gauntlet">新开</button>' +
           '<button type="button" class="pill-btn more-icon" id="btn-open-more" aria-label="更多设置" title="更多设置与辅助">⋯</button>' +
         '</div>' +
@@ -3021,6 +3022,15 @@
       var next = order[(order.indexOf(state.marketFilter) + 1) % order.length];
       startChallenge(next);
       showToast('已切换闯关战场：' + (next === 'ALL' ? '全市场混战（A股 + 美股/ETF）' : next === 'CN' ? 'A股 · T+1 专场' : '美股/ETF · T+0 双向专场'));
+    });
+
+    var bLang = document.getElementById('btn-toggle-lang');
+    if (bLang) bLang.addEventListener('click', function () {
+      var next = window.__PAA_LANG__ === 'en' ? 'zh' : 'en';
+      try { localStorage.setItem('paa_lang', next); } catch (e) {}
+      var u = new URL(location.href);
+      u.searchParams.set('lang', next);
+      location.replace(u.toString());
     });
 
     var bNew = document.getElementById('btn-new-gauntlet');
